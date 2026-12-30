@@ -7,7 +7,9 @@ import { FormRenderer } from "@web/views/form/form_renderer";
 
 // A handle on the left edge of the chatter column of a form, to drag the column wider or
 // narrower. With web_responsive, Odoo's file viewer lies over that column and takes its width
-// from it; the viewer gets the same handle, and its own remembered width.
+// from it; the viewer gets the same handle, and its own remembered width. Several viewers can
+// lie over the column at once, one on top of the other (the PDF preview of a document and a
+// file opened from the chatter each have their own): every one of them gets the handle.
 
 const SETTING = "form_chatter_widths";
 // what dragging leaves to the column and to the form, in pixels
@@ -24,6 +26,10 @@ const forms = [];
 let applied = 0;
 let scheduled = false;
 
+function sideViewers() {
+    return [...document.querySelectorAll(SIDE_VIEWER)];
+}
+
 function widths() {
     return user.settings?.[SETTING] || {};
 }
@@ -34,7 +40,7 @@ function currentKey() {
     if (!form) {
         return null;
     }
-    return document.querySelector(SIDE_VIEWER) ? `${form.model}:viewer` : form.model;
+    return sideViewers().length ? `${form.model}:viewer` : form.model;
 }
 
 function store(key, width) {
@@ -88,7 +94,7 @@ function onDown(ev, handle) {
     // the pointer stays with the handle, also over the frame of a PDF
     handle.setPointerCapture(ev.pointerId);
     document.body.classList.add("o_form_chatter_dragging");
-    const viewer = document.querySelector(SIDE_VIEWER);
+    const viewers = sideViewers();
     const box = handle.parentElement.getBoundingClientRect();
     const grip = ev.clientX - box.left;
     const available = column.parentElement.clientWidth;
@@ -98,23 +104,32 @@ function onDown(ev, handle) {
         width = Math.round(Math.max(MIN_COLUMN, Math.min(wanted, available - MIN_FORM)));
         applied = width;
         setColumnWidth(width);
-        if (viewer) {
+        for (const viewer of viewers) {
             viewer.style.setProperty("--o-FileViewerContainer-width", `${width}px`);
         }
     };
+    let done = false;
+    // also when the handle leaves the page under the pointer (its viewer was closed, the form
+    // was drawn again): the drag ends, and the page does not stay in its dragging state
     const onUp = () => {
-        handle.removeEventListener("pointermove", onMove);
-        handle.removeEventListener("pointerup", onUp);
-        handle.removeEventListener("pointercancel", onUp);
+        if (done) {
+            return;
+        }
+        done = true;
+        for (const type of ["pointermove", "pointerup", "pointercancel", "lostpointercapture"]) {
+            handle.removeEventListener(type, type === "pointermove" ? onMove : onUp);
+        }
         document.body.classList.remove("o_form_chatter_dragging");
         if (width) {
             store(key, width);
             layoutChanged();
         }
+        schedule();
     };
     handle.addEventListener("pointermove", onMove);
     handle.addEventListener("pointerup", onUp);
     handle.addEventListener("pointercancel", onUp);
+    handle.addEventListener("lostpointercapture", onUp);
 }
 
 /** Puts the handles where they belong and gives the column the width remembered for its form. */
@@ -124,9 +139,8 @@ function refresh() {
         return;
     }
     const column = document.querySelector(COLUMN);
-    const viewer = document.querySelector(SIDE_VIEWER);
-    for (const parent of [column, column && viewer]) {
-        if (parent && !parent.querySelector(`:scope > .${HANDLE}`)) {
+    for (const parent of column ? [column, ...sideViewers()] : []) {
+        if (!parent.querySelector(`:scope > .${HANDLE}`)) {
             parent.appendChild(makeHandle());
         }
     }
