@@ -1,0 +1,27 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* web_form_chatter_splitter
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 20:30+0000\n"
+"PO-Revision-Date: 2026-12-25 20:30+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: web_form_chatter_splitter
+#. odoo-javascript
+#: code:addons/web_form_chatter_splitter/static/src/form_chatter_splitter.js:0
+msgid "Drag to change the width, double-click for the standard width"
+msgstr ""
+
+#. module: web_form_chatter_splitter
+#: model:ir.model.fields,field_description:web_form_chatter_splitter.field_res_users_settings__form_chatter_widths
+msgid "Widths of the Chatter Column"
+msgstr ""

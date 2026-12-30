@@ -1,0 +1,59 @@
+// The chatter column of a form can be dragged wider or narrower with a handle on its left edge.
+// With web_responsive, Odoo's file viewer lies over that column and carries the same handle.
+
+.o_form_view .o-mail-Form-chatter.o-aside {
+    position: relative;
+}
+
+.o_form_chatter_resized .o_form_view {
+    .o-mail-Form-chatter.o-aside {
+        // 480px stay for the form, the same limit as while dragging
+        // as a string, because Sass would try to work out min() itself
+        flex: 0 0 #{"min(var(--form-chatter-width), calc(100% - 480px))"} !important;
+        width: auto;
+    }
+    .o_form_sheet_bg {
+        max-width: none;
+        min-width: 0;
+    }
+}
+
+.o-FileViewerContainer__minimized {
+    // web_responsive places the viewer by the width of the form. Fixed to the right edge it
+    // follows the column while that is dragged.
+    left: auto !important;
+}
+
+.o_form_chatter_splitter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    width: 6px;
+    cursor: col-resize;
+    touch-action: none;
+    transition: background-color 0.15s;
+
+    &:hover,
+    .o_form_chatter_dragging & {
+        background-color: rgba(var(--primary-rgb), 0.6);
+    }
+
+    .o-FileViewerContainer__maximized > & {
+        display: none;
+    }
+
+    @media print {
+        display: none;
+    }
+}
+
+.o_form_chatter_dragging {
+    cursor: col-resize;
+    user-select: none;
+
+    iframe {
+        pointer-events: none;
+    }
+}
