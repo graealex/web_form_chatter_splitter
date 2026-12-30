@@ -10,8 +10,8 @@ every computer the user works at.
 ## With web_responsive
 
 With the OCA module `web_responsive`, a file opened from the chatter is shown over the chatter column instead of over
-the whole screen. The edge of that viewer can be dragged in the same way. It has a width of its own per kind of
-record, so a PDF can be shown wide while the chatter alone stays narrow.
+the whole screen. The edge of that viewer can be dragged in the same way. It is the same edge: the column keeps its
+width when a file is opened or closed.
 
 ## Limits
 

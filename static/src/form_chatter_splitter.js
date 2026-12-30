@@ -7,15 +7,17 @@ import { FormRenderer } from "@web/views/form/form_renderer";
 
 // A handle on the left edge of the chatter column of a form, to drag the column wider or
 // narrower. With web_responsive, Odoo's file viewer lies over that column and takes its width
-// from it; the viewer gets the same handle, and its own remembered width. Several viewers can
-// lie over the column at once, one on top of the other (the PDF preview of a document and a
-// file opened from the chatter each have their own): every one of them gets the handle.
+// from it; the viewer gets the same handle. It is one edge with one position: opening or
+// closing a viewer leaves the column as wide as it was. Several viewers can lie over the
+// column at once, one on top of the other (the PDF preview of a document and a file opened
+// from the chatter each have their own): every one of them gets the handle.
 
 const SETTING = "form_chatter_widths";
 // what dragging leaves to the column and to the form, in pixels
 const MIN_COLUMN = 320;
 const MIN_FORM = 480;
-const COLUMN = ".o_form_view .o-mail-Form-chatter.o-aside";
+const ASIDE = ".o-mail-Form-chatter.o-aside";
+const COLUMN = `.o_form_view ${ASIDE}`;
 const SIDE_VIEWER = ".o-FileViewerContainer.o-FileViewerContainer__minimized";
 const HANDLE = "o_form_chatter_splitter";
 // the width the preview of sale_pdf_preview kept in the browser before this module
@@ -34,13 +36,10 @@ function widths() {
     return user.settings?.[SETTING] || {};
 }
 
-/** The entry of the form on the page: one per model, and one for while a file lies over the column. */
+/** The entry of the form on the page: one width per model. */
 function currentKey() {
     const form = forms[forms.length - 1];
-    if (!form) {
-        return null;
-    }
-    return sideViewers().length ? `${form.model}:viewer` : form.model;
+    return form ? form.model : null;
 }
 
 function store(key, width) {
@@ -139,6 +138,14 @@ function refresh() {
         return;
     }
     const column = document.querySelector(COLUMN);
+    // a handle whose column went below the form (narrow window) or whose viewer fills the
+    // screen now has nothing to drag
+    for (const handle of document.querySelectorAll(`.${HANDLE}`)) {
+        const parent = handle.parentElement;
+        if (!column || !(parent.matches(ASIDE) || parent.matches(SIDE_VIEWER))) {
+            handle.remove();
+        }
+    }
     for (const parent of column ? [column, ...sideViewers()] : []) {
         if (!parent.querySelector(`:scope > .${HANDLE}`)) {
             parent.appendChild(makeHandle());
@@ -192,19 +199,34 @@ export const formChatterSplitterService = {
             attributes: true,
             attributeFilter: ["class"],
         });
+        // Widths from before: version 20.0.1.0 kept a second width per model for while a file
+        // was shown ("<model>:viewer"), and the preview of sale_pdf_preview kept one in the
+        // browser. Both become the one width of their model where that has none yet.
+        const next = { ...widths() };
+        let changed = false;
+        for (const key of Object.keys(next)) {
+            if (key.endsWith(":viewer")) {
+                const model = key.slice(0, -":viewer".length);
+                next[model] = next[model] || next[key];
+                delete next[key];
+                changed = true;
+            }
+        }
         try {
             const old = parseInt(window.localStorage.getItem(OLD_KEY));
             if (old) {
-                const next = { ...widths() };
-                for (const key of ["sale.order:viewer", "account.move:viewer"]) {
-                    next[key] = next[key] || old;
+                for (const model of ["sale.order", "account.move"]) {
+                    next[model] = next[model] || old;
                 }
-                user.updateUserSettings(SETTING, next);
-                user.setUserSettings(SETTING, next).catch(() => {});
                 window.localStorage.removeItem(OLD_KEY);
+                changed = true;
             }
         } catch {
-            // the old width is then not taken over
+            // the width of the old preview is then not taken over
+        }
+        if (changed) {
+            user.updateUserSettings(SETTING, next);
+            user.setUserSettings(SETTING, next).catch(() => {});
         }
     },
 };

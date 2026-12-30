@@ -40,6 +40,8 @@
         background-color: rgba(var(--primary-rgb), 0.6);
     }
 
+    // nothing to drag where the chatter is below the form or the viewer fills the screen
+    .o-mail-Form-chatter:not(.o-aside) > &,
     .o-FileViewerContainer__maximized > & {
         display: none;
     }
